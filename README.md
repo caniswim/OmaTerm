@@ -1,50 +1,52 @@
 # ![OmaTerm](docs/media/omaterm-cover.webp)
 
-**Um terminal Wayland para Omarchy, com texto animado em Vulkan.** As letras sobem até a linha do prompt enquanto você digita. Ao apagar, o último caractere se desfaz em partículas. Quando você troca o tema do desktop, a janela aberta assume a nova paleta.
+**A Wayland terminal for Omarchy with Vulkan-powered text animations.** Letters rise into place as you type and break into particles when you press Backspace. Switch your desktop theme and the open terminal picks up the new palette.
 
-[**▶ Assistir à demo · 55 s**](docs/media/omaterm-demo.mp4)　·　[Agentes de IA](#agentes-de-ia)　·　[Instalar](#instalar)　·　[Usar meu perfil do foot](#usar-meu-perfil-do-foot)
+[**▶ Watch the 55-second demo**](docs/media/omaterm-demo.mp4) · [AI agents](#ai-agents) · [Install](#install) · [Use your foot profile](#use-your-foot-profile)
 
-## Agentes de IA
+<a name="agentes-de-ia"></a>
 
-No prompt do **Claude Code** e do **Codex CLI**, as letras sobem enquanto você escreve e se desfazem ao apertar Backspace. A gravação mostra os dois clientes em tela cheia. Acompanhe o final da frase quando `Revise este diff` vira `Revise este teste`.
+## AI agents
 
-[![Claude Code e Codex CLI em tela cheia no OmaTerm. Nos dois prompts, quatro letras se desfazem quando “diff” é apagado, e “teste” aparece no lugar.](docs/media/agentes-fullscreen.webp)](docs/media/agentes-fullscreen.mp4)
+The **Claude Code** and **Codex CLI** prompts support the same typing and deletion effects as the shell. The recording shows both clients running fullscreen. Watch the last word in each prompt as four presses of Backspace break up `diff` and the replacement letters rise into place.
 
-[Assistir à gravação em 60 fps](docs/media/agentes-fullscreen.mp4)
+[![Fullscreen Claude Code and Codex CLI prompts in OmaTerm. In both prompts, the letters in “diff” scatter as they are erased, then a new word appears.](docs/media/agentes-fullscreen.webp)](docs/media/agentes-fullscreen.mp4)
 
-| Cliente testado | Como abrir no OmaTerm | Modos verificados |
+[Watch the recording at 60 fps](docs/media/agentes-fullscreen.mp4)
+
+| Tested client | Launch in OmaTerm | Verified modes |
 | --- | --- | --- |
-| Claude Code 2.1.334 | `omaterm -e claude` | Clássico e tela cheia (`/tui fullscreen`) |
-| Codex CLI 0.173.0 | `omaterm -e codex` | Tela cheia e modo inline (`codex --no-alt-screen`) |
+| Claude Code 2.1.334 | `omaterm -e claude` | Classic and fullscreen (`/tui fullscreen`) |
+| Codex CLI 0.173.0 | `omaterm -e codex` | Fullscreen and inline (`codex --no-alt-screen`) |
 
-Os efeitos acompanham a edição do seu prompt. As respostas do agente continuam aparecendo no ritmo do próprio cliente.
+OmaTerm animates your edits in the prompt. Each client controls how it displays the agent’s response.
 
-## Uma janela, quatro temas
+## One window, four themes
 
-Na gravação abaixo, o comando `omarchy theme set` muda o desktop inteiro. Repare na janela ao passar das nuvens de **Tokyo Night** para os tons claros de **Catppuccin Latte**. O fundo, o texto e as cores ANSI mudam juntos, com o shell na mesma sessão.
+In this recording, `omarchy theme set` changes the entire desktop. Follow the terminal from the clouds of **Tokyo Night** to the light pastels of **Catppuccin Latte**. The background, text, and ANSI colors change together while the same shell session stays open.
 
-[![Trechos da gravação do OmaTerm no Hyprland, com a janela flutuante e as mudanças de tema do desktop. Clique para abrir o vídeo completo.](docs/media/desktop-preview.webp)](docs/media/omaterm-demo.mp4)
+[![A floating OmaTerm window on Hyprland follows the desktop through four theme changes. Select the preview to watch the full recording.](docs/media/desktop-preview.webp)](docs/media/omaterm-demo.mp4)
 
-[**Abrir a gravação completa em 1080p · 60 fps**](docs/media/omaterm-demo.mp4) · [Baixar o MP4](https://raw.githubusercontent.com/caniswim/OmaTerm/main/docs/media/omaterm-demo.mp4)
+[**Watch in 1080p at 60 fps**](docs/media/omaterm-demo.mp4) · [Download the MP4](https://raw.githubusercontent.com/caniswim/OmaTerm/main/docs/media/omaterm-demo.mp4)
 
 <details>
-<summary><strong>Galeria · ver cada tema da gravação</strong></summary>
+<summary><strong>View all four themes</strong></summary>
 
 | Tokyo Night | Gruvbox |
 |:---:|:---:|
-| [![OmaTerm sobre nuvens em tons de violeta e laranja no Tokyo Night](docs/media/desktop-tokyo-night.webp)](docs/media/desktop-tokyo-night.webp) | [![OmaTerm em Gruvbox sobre uma pintura de floresta](docs/media/desktop-gruvbox.webp)](docs/media/desktop-gruvbox.webp) |
+| [![OmaTerm over violet and orange clouds in Tokyo Night](docs/media/desktop-tokyo-night.webp)](docs/media/desktop-tokyo-night.webp) | [![OmaTerm in Gruvbox over a forest painting](docs/media/desktop-gruvbox.webp)](docs/media/desktop-gruvbox.webp) |
 | **Catppuccin Latte** | **Everforest** |
-| [![Janela clara com o fundo pastel do Catppuccin Latte](docs/media/desktop-catppuccin-latte.webp)](docs/media/desktop-catppuccin-latte.webp) | [![Janela escura sobre as montanhas enevoadas do Everforest](docs/media/desktop-everforest.webp)](docs/media/desktop-everforest.webp) |
+| [![A light terminal window against the pastel Catppuccin Latte wallpaper](docs/media/desktop-catppuccin-latte.webp)](docs/media/desktop-catppuccin-latte.webp) | [![A dark terminal window over misty mountains in Everforest](docs/media/desktop-everforest.webp)](docs/media/desktop-everforest.webp) |
 
 </details>
 
-## Digitar, apagar, rolar
+## Typing, deletion, and scrolling
 
-Veja a correção de `motion.yaml` para `motion.toml` no prompt. **Rise** dá movimento à entrada das letras, **Shatter** acompanha o Backspace e **Ease** leva o cursor de uma posição à próxima. A rolagem também é animada.
+Watch `motion.yaml` become `motion.toml` at the prompt. **Rise** moves each new letter into place, **Shatter** breaks up the letter you erase, and **Ease** glides the cursor to its next position. Scrolling is animated too.
 
-![Captura do OmaTerm no tema Gruvbox. O comando bat é digitado, a extensão é corrigida com Backspace e o arquivo TOML aparece no terminal.](docs/media/motion.gif)
+![In a Gruvbox terminal, the user types a bat command, corrects the extension with Backspace, and displays the TOML file.](docs/media/motion.gif)
 
-Os efeitos podem ser ajustados em `~/.config/omaterm/settings.toml`. Estes são os padrões. Abra outra janela para experimentar as mudanças.
+To adjust the effects, edit `~/.config/omaterm/settings.toml` and open a new window. The defaults are shown below.
 
 ```toml
 [motion]
@@ -56,9 +58,9 @@ duration      = 240
 intensity     = 1.0
 ```
 
-## Instalar
+## Install
 
-Você precisa de uma sessão Wayland com tema ativo do Omarchy e driver Vulkan. Para compilar, use Rust/Cargo, compilador C, pkg-config, SDL3, wayland-scanner, wayland-protocols 1.46 ou superior, Pango/Cairo, FreeType, Fontconfig, fcft 3.3 ou superior e Pixman.
+OmaTerm needs a Wayland session, an active Omarchy theme, and a Vulkan driver. To build it, you’ll need Rust and Cargo, a C compiler, pkg-config, SDL3, wayland-scanner, wayland-protocols 1.46 or later, Pango, Cairo, FreeType, Fontconfig, fcft 3.3 or later, and Pixman.
 
 ```sh
 git clone https://github.com/caniswim/OmaTerm.git
@@ -68,46 +70,47 @@ install -Dm755 target/release/omaterm ~/.local/bin/omaterm
 install -Dm644 packaging/omaterm.desktop ~/.local/share/applications/omaterm.desktop
 ```
 
-Abra **OmaTerm** no lançador, execute `omaterm` ou use `omaterm -e nvim` para ir direto ao editor. Para usá-lo com **Super+Enter** no Omarchy, coloque `omaterm.desktop` na primeira linha de `~/.config/xdg-terminals.list`. Confira a escolha com `xdg-terminal-exec --print-id`.
+Open **OmaTerm** from the app launcher, run `omaterm` from a shell, or launch straight into an editor with `omaterm -e nvim`. To make **Super+Enter** open OmaTerm in Omarchy, put `omaterm.desktop` on the first line of `~/.config/xdg-terminals.list`. Check the selection with `xdg-terminal-exec --print-id`.
 
-## Usar meu perfil do foot
+## Use your foot profile
 
-Se você já acertou a fonte, o tamanho e as margens no foot, o OmaTerm pode ler o mesmo arquivo. A captura mostra o Neovim no OmaTerm com o fundo a **85% de opacidade**. O texto mantém sua própria cobertura e o papel de parede aparece através da janela.
+If you already have the font, size, and padding you like in foot, point OmaTerm at the same configuration file. The screenshot shows Neovim with the terminal background at **85% opacity**. The wallpaper shows through the background while the text stays crisp.
 
-![Neovim editando as preferências de movimento em uma janela translúcida do OmaTerm, sobre uma ilustração de montanhas ao pôr do sol](docs/media/omaterm-glass.webp)
+![Neovim editing motion settings in a translucent OmaTerm window over a mountain sunset illustration](docs/media/omaterm-glass.webp)
 
 ```sh
 mkdir -p ~/.config/omaterm
 ln -s ../foot/foot.ini ~/.config/omaterm/foot.ini
 ```
 
-O perfil lê a tipografia, a paleta, o cursor, o histórico, o multiplicador da roda e `TERM`. Cores e opacidade acompanham mudanças na janela aberta. Com `blur=yes`, o OmaTerm solicita o desfoque ao compositor. Para aplicar outra fonte, abra uma nova janela.
+OmaTerm reads the font settings, palette, cursor, scrollback size, scroll wheel multiplier, and `TERM` from the profile. Color and opacity changes take effect in open windows. Set `blur=yes` to request background blur from the compositor. Open a new window to apply a font change.
 
-| Ação | Atalho |
-|---|---|
-| Aumentar ou diminuir a fonte | **Ctrl** com **+**, **=** ou **-** |
-| Restaurar o tamanho configurado | **Ctrl+0** |
-| Selecionar e copiar | Arraste o mouse e pressione **Ctrl+Shift+C** |
-| Colar | **Ctrl+Shift+V** |
+| Action | Shortcut |
+| --- | --- |
+| Increase font size | **Ctrl + Plus** or **Ctrl + Equals** |
+| Decrease font size | **Ctrl + Minus** |
+| Reset to the configured size | **Ctrl+0** |
+| Select and copy | Drag to select, then press **Ctrl+Shift+C** |
+| Paste | **Ctrl+Shift+V** |
 
-O zoom vale para a janela atual e também funciona com as teclas equivalentes do teclado numérico.
+Zoom applies to the current window. The equivalent numeric keypad keys also work.
 
-## Desempenho medido
+## Performance
 
-Em uma Radeon RX 6800 XT com Hyprland em 4K a 60 Hz, o p95 da digitação caiu de **83,04 ms para 33,43 ms** após as otimizações. A medição começa quando a entrada é enviada ao PTY e termina quando o compositor apresenta um quadro com a resposta. Na rodada final, o maior intervalo entre quadros foi **16,67 ms** nas três cargas testadas. Os testes acima de 120 fps usaram uma saída virtual. [Método e resultados por operação](verification/latencia.md)
+On a Radeon RX 6800 XT running Hyprland at 4K and 60 Hz, 95th-percentile typing latency fell from **83.04 ms to 33.43 ms** after optimization. Timing starts when input reaches the PTY and ends when the compositor presents a frame showing the result. In the final run, the longest interval between frames was **16.67 ms** across the three workloads. Tests above 120 fps used a virtual display. [Method and results by operation](verification/latencia.md)
 
-Para medir no seu monitor, execute `omaterm --measure`. O teste abre uma janela por cerca de oito segundos e relata a latência de digitação, exclusão e rolagem.
+To measure latency on your own display, run `omaterm --measure`. It opens a window for about eight seconds and reports typing, deletion, and scrolling latency.
 
 <details>
-<summary><strong>Reproduzir os testes</strong></summary>
+<summary><strong>Reproduce the tests</strong></summary>
 
-- `cargo test --locked --workspace` exercita o núcleo VT, o PTY, o teclado e os estados de animação.
-- `python3 verification/virtual-display.py --interactive` testa entrada, zoom e troca de tema em um compositor isolado.
-- `python3 verification/foot-text.py` e `python3 verification/foot-surface.py target/release/omaterm` comparam grade, texto e transparência com o foot.
-- `verification/check-keypress.sh` compara 5.800 amostras de digitação com as expressões originais. A suíte de exclusão cobre 96 quadros Vulkan. [Referências e comparação com Metal](verification/deletion/README.md)
+- `cargo test --locked --workspace` exercises the VT core, PTY, keyboard handling, and animation states.
+- `python3 verification/virtual-display.py --interactive` tests input, zoom, and live theme changes in an isolated compositor.
+- `python3 verification/foot-text.py` and `python3 verification/foot-surface.py target/release/omaterm` compare the grid, text rendering, and transparency against foot.
+- `verification/check-keypress.sh` checks 5,800 keypress samples against the original animation formulas. The deletion suite compares 96 Vulkan frames. [Reference frames and Metal comparison](verification/deletion/README.md)
 
 </details>
 
-## Créditos
+## Credits
 
-OmaTerm é um port independente para Linux do **Metalterm**, criado por **Alex Shumihin (pioner92)**. O núcleo de terminal, os algoritmos de movimento e os shaders de referência vêm do projeto original. O port integra esse trabalho ao Wayland, ao Vulkan e aos temas do Omarchy. [Metalterm original](https://github.com/pioner92/metalterm) · [Revisão usada no port](https://github.com/pioner92/metalterm/tree/6a4306a33ab287d359da516ded21c34d30b21791) · [Licença MIT](LICENSE) · [Créditos de terceiros](THIRD_PARTY_NOTICES.md)
+OmaTerm is an independent Linux port of **Metalterm** by **Alex Shumihin (pioner92)**. The terminal core, motion algorithms, and reference shaders come from Metalterm. OmaTerm brings that work to Wayland and Vulkan and integrates it with Omarchy themes. [Original Metalterm project](https://github.com/pioner92/metalterm) · [Upstream revision used for the port](https://github.com/pioner92/metalterm/tree/6a4306a33ab287d359da516ded21c34d30b21791) · [MIT license](LICENSE) · [Third-party credits](THIRD_PARTY_NOTICES.md)
