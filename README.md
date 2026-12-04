@@ -25,7 +25,7 @@ Na gravação abaixo, o comando `omarchy theme set` muda o desktop inteiro. Repa
 
 ## Digitar, apagar, rolar
 
-Veja a correção de `motion.yaml` para `motion.toml` no prompt. **Rise** dá movimento à entrada das letras, **Shatter** acompanha o Backspace e **Ease** leva o cursor de uma posição à próxima. A rolagem também é animada. No Neovim e em outras TUIs que usam a tela alternativa, o aplicativo controla o redesenho da grade.
+Veja a correção de `motion.yaml` para `motion.toml` no prompt. **Rise** dá movimento à entrada das letras, **Shatter** acompanha o Backspace e **Ease** leva o cursor de uma posição à próxima. A rolagem também é animada. No prompt do Claude Code, as letras digitadas e apagadas recebem os mesmos efeitos. As atualizações de status e o texto das respostas seguem o ritmo de redesenho do aplicativo.
 
 ![Captura do OmaTerm no tema Gruvbox. O comando bat é digitado, a extensão é corrigida com Backspace e o arquivo TOML aparece no terminal.](docs/media/motion.gif)
 

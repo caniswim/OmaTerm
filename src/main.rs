@@ -309,7 +309,9 @@ fn run() -> Result<(), String> {
                             suppress_commit = Some(ch.to_string().into_bytes());
                         }
                         if term.send(&bytes) {
-                            let physical_input = if matches!(scan, 42 | 76) {
+                            let physical_input = if scan == 76 {
+                                b"\x1b[3~".as_slice()
+                            } else if scan == 42 {
                                 b"\x7f".as_slice()
                             } else {
                                 &bytes

@@ -24,6 +24,8 @@ pub struct Frame {
     pub(crate) parser_batch: u64,
     /// (column, row) in the visible grid.
     pub cursor: Option<(usize, usize)>,
+    /// An application may hide the VT cursor and draw a reverse-video caret there.
+    pub software_cursor: Option<usize>,
     pub bg: [u8; 3],
     pub accent: [u8; 3],
     pub dim: [u8; 3],
@@ -568,11 +570,19 @@ impl Terminal {
             };
         }
         let (cursor_col, _) = session.cursor();
-        let cursor = session
-            .cursor_visible()
-            .then(|| session.viewport_row(session.cursor_line()))
-            .flatten()
+        let position = session
+            .viewport_row(session.cursor_line())
             .map(|row| (usize::from(cursor_col).min(cols - 1), usize::from(row)));
+        let cursor = position.filter(|_| session.cursor_visible());
+        let software_cursor = position
+            .filter(|&(col, row)| {
+                cursor.is_none()
+                    && session.view_offset() == 0
+                    && session
+                        .cell(col as u16, row as u16)
+                        .is_some_and(|cell| cell.ext & ext_flags::INVERSE != 0)
+            })
+            .map(|(col, row)| row * cols + col);
         session.take_deletions_into(&mut next.deletions);
         Frame {
             cols,
@@ -581,6 +591,7 @@ impl Terminal {
             row_versions: next.row_versions,
             parser_batch: batch,
             cursor,
+            software_cursor,
             bg,
             accent: palette.accent,
             dim: unpacked(session.term().theme().dim),
@@ -634,6 +645,84 @@ mod tests {
         ];
         argv.extend(args.iter().map(|s| (*s).to_owned()));
         Terminal::new(42, 12, Some(&argv)).unwrap()
+    }
+
+    #[test]
+    fn claude_prompt_credits_only_edited_glyphs_across_repaints() {
+        let mut term = run_shell("sleep 10", &[]);
+        let palette = palette();
+        term.apply_palette(&palette);
+        let mut motion = crate::motion::Motion::default();
+        let mut frame = Frame::default();
+        let mut step = |bytes: &[u8], input: &[&[u8]], now, motion: &mut crate::motion::Motion| {
+            for key in input {
+                motion.note_input(key, now);
+            }
+            term.session.feed_bytes(bytes);
+            term.poll_at(now);
+            let next = term.next_frame(&palette, &mut frame);
+            motion.update(&frame, &next, now, 10., 24.);
+            term.recycle_frame(&mut frame);
+            frame = next;
+        };
+        // DEC alternate screen, cursor hidden; the application parks it on
+        // a reverse-video cell at the end of each redraw.
+        step(
+            b"\x1b[?1049h\x1b[?25l\x1b[8;3H\x1b[7m \x1b[27m\x1b[8;3H",
+            &[],
+            100,
+            &mut motion,
+        );
+        let first = 7 * 42 + 2;
+        step(
+            b"\x1b[1;1Hstatus\x1b[8;3Hab\x1b[7m \x1b[27m\x1b[8;5H",
+            &[b"a", b"b"],
+            110,
+            &mut motion,
+        );
+        assert_eq!(motion.glyph(first, 110).alpha, 0.);
+        assert_eq!(motion.glyph(first + 1, 110).alpha, 0.);
+        assert_eq!(motion.glyph(0, 110).alpha, 1.);
+        step(
+            b"\x1b[8;3Hab\x1b[7m \x1b[27m\x1b[8;5H",
+            &[],
+            130,
+            &mut motion,
+        );
+        let alpha = motion.glyph(first, 130).alpha;
+        assert!(alpha > 0. && alpha < 1.);
+        step(
+            b"\x1b[8;4H\x1b[7m \x1b[27m\x1b[K\x1b[8;4H",
+            &[b"\x7f"],
+            140,
+            &mut motion,
+        );
+        assert_eq!(
+            crate::motion::Motion::particle_glyph(&motion.particles()[0])
+                .unwrap()
+                .0,
+            'b'
+        );
+        step(
+            "\x1b[8;4H雪\x1b[7m \x1b[27m\x1b[8;6H".as_bytes(),
+            &["雪".as_bytes()],
+            160,
+            &mut motion,
+        );
+        assert_eq!(motion.glyph(first + 1, 160).alpha, 0.);
+        step(
+            "\x1b[8;4H\x1b[7m雪\x1b[27m\x1b[K\x1b[8;4H".as_bytes(),
+            &[b"\x1b[D"],
+            200,
+            &mut motion,
+        );
+        step(
+            b"\x1b[8;4H\x1b[7m \x1b[27m\x1b[K\x1b[8;4H",
+            &[b"\x1b[3~"],
+            210,
+            &mut motion,
+        );
+        assert!(motion.particles().iter().any(|p| crate::motion::Motion::particle_glyph(p).is_some_and(|(ch,_)| ch == '雪')));
     }
 
     fn await_frame(

@@ -10,6 +10,7 @@ mod cursor;
 #[allow(dead_code)]
 mod decay;
 mod keypress;
+mod prompt;
 #[allow(dead_code)]
 mod scroll;
 #[allow(dead_code)]
@@ -39,6 +40,7 @@ pub struct Motion {
     settle: Option<(u32, Vec<u16>, Vec<u16>)>,
     device_scale: f32,
     cell: [f32; 2],
+    prompt: prompt::PromptEdits,
     typed: InputDecayGate,
     erased: InputDecayGate,
     births: VecDeque<Birth>,
@@ -74,6 +76,7 @@ impl Default for Motion {
             settle: None,
             device_scale: 1.0,
             cell: [1.0; 2],
+            prompt: prompt::PromptEdits::default(),
             typed: InputDecayGate::default(),
             erased: InputDecayGate::default(),
             births: VecDeque::with_capacity(8),
@@ -171,6 +174,10 @@ impl Motion {
         self.echo_birth = None;
         let now = self.wall_ms_at(now_ms) as f64 * 0.001;
         self.caret.note_keystroke(now);
+        if self.prompt.enabled {
+            self.prompt.note(bytes, now_ms);
+            return;
+        }
         if matches!(bytes, b"\x7f" | b"\x08" | b"\x1b[3~") {
             self.erased.arm(now);
         } else if let Ok(text) = std::str::from_utf8(bytes) {
@@ -349,15 +356,16 @@ impl Motion {
             self.last_advance = Some(now_ms);
         }
         self.cell = [cell_w, cell_h];
-        if !new.shell_input
-            || new.view_offset != 0
-            || new.cursor != old.cursor
-            || new.alternate
-            || old.cols != new.cols
-            || old.rows != new.rows
-            || self
-                .echo_birth
-                .is_some_and(|b| new.cells.get(b.index).is_none_or(|c| c.birth_ms != b.at))
+        if new.software_cursor.is_none()
+            && (!new.shell_input
+                || new.view_offset != 0
+                || new.cursor != old.cursor
+                || new.alternate
+                || old.cols != new.cols
+                || old.rows != new.rows
+                || self
+                    .echo_birth
+                    .is_some_and(|b| new.cells.get(b.index).is_none_or(|c| c.birth_ms != b.at)))
         {
             self.echo_birth = None;
         }
@@ -373,6 +381,7 @@ impl Motion {
         self.feed_top = top;
         self.rows = new.rows;
         self.view_offset = new.view_offset;
+        self.prompt.enabled = new.software_cursor.is_some();
         if old.cols != new.cols || old.rows != new.rows || old.alternate != new.alternate {
             self.settle = if old.cols != new.cols && !new.alternate && self.speed > 0.0 {
                 new.reflow
@@ -389,11 +398,42 @@ impl Motion {
             self.pool.clear();
             self.erased.clear();
             self.typed.clear();
+            self.prompt.clear();
+            self.echo_birth = None;
             return;
         }
         if (top != old_top || old.view_offset != new.view_offset) && !new.alternate {
             self.scroll_rows(old, new, old_top, top);
         }
+        if let (Some(before), Some(after)) = (old.software_cursor, new.software_cursor) {
+            self.births.retain(|b| {
+                now_ms.wrapping_sub(b.at) < 600
+                    && old.cells[b.index].text == new.cells[b.index].text
+            });
+            if self
+                .echo_birth
+                .is_some_and(|echo| !self.births.iter().any(|b| b.index == echo.index))
+            {
+                self.echo_birth = None;
+            }
+            let edits = self.prompt.resolve(old, new, before, after, now_ms);
+            for index in edits.inserted {
+                let birth = Birth { index, at: now_ms };
+                self.births.retain(|b| b.index != index);
+                self.births.push_back(birth);
+                if self.births.len() > 64 {
+                    self.births.pop_front();
+                }
+                if self.keypress == Keypress::Echo {
+                    self.echo_birth = Some(birth);
+                }
+            }
+            for deletion in edits.deleted {
+                self.spawn_deletion(deletion, now_ms);
+            }
+            return;
+        }
+        self.prompt.clear();
         if new.alternate || new.view_offset != 0 {
             self.births.clear();
             self.typed.clear();
@@ -438,7 +478,6 @@ impl Motion {
                 }
             }
         }
-        let feed_origin = self.feed_origin();
         for d in new
             .deletions
             .iter()
@@ -447,31 +486,41 @@ impl Motion {
             if self.decay == Decay::Off || self.erased.take(now, 1) == 0 {
                 break;
             }
-            let x = f32::from(d.col) * cell_w;
-            let thirds = (x * 3.).round() as u32;
-            let pen = (thirds / 3) as f32;
-            let bucket = thirds % 3;
-            let y = f32::from(d.row) * cell_h + self.feed_offset(now_ms);
-            let [r, g, b, _] = d.fg.to_be_bytes();
-            let duration = self.pool.spawn_mode(
-                DecaySpawn {
-                    origins: DecayOrigins {
-                        glyph: [pen, y],
-                        fragments: [x, y],
-                    },
-                    cell: self.cell,
-                    display_scale: self.device_scale,
-                    glyph: (d.ch as u32 + 1) | (bucket << 21),
-                    birth_ms: now_ms,
-                    colour: [f32::from(r), f32::from(g), f32::from(b), 255.0],
-                    motion_scale: self.speed,
-                    feed_origin,
-                    pinned: false,
-                },
-                self.decay,
-            );
-            self.pool.live_until = self.pool.live_until.max(now + f64::from(duration));
+            self.spawn_deletion(*d, now_ms);
         }
+    }
+
+    fn spawn_deletion(&mut self, d: mt_core::Deletion, now_ms: u32) {
+        if self.decay == Decay::Off {
+            return;
+        }
+        let [cell_w, cell_h] = self.cell;
+        let now = self.wall_ms_at(now_ms) as f64 * 0.001;
+        let feed_origin = self.feed_origin();
+        let x = f32::from(d.col) * cell_w;
+        let thirds = (x * 3.).round() as u32;
+        let pen = (thirds / 3) as f32;
+        let bucket = thirds % 3;
+        let y = f32::from(d.row) * cell_h + self.feed_offset(now_ms);
+        let [r, g, b, _] = d.fg.to_be_bytes();
+        let duration = self.pool.spawn_mode(
+            DecaySpawn {
+                origins: DecayOrigins {
+                    glyph: [pen, y],
+                    fragments: [x, y],
+                },
+                cell: self.cell,
+                display_scale: self.device_scale,
+                glyph: (d.ch as u32 + 1) | (bucket << 21),
+                birth_ms: now_ms,
+                colour: [f32::from(r), f32::from(g), f32::from(b), 255.0],
+                motion_scale: self.speed,
+                feed_origin,
+                pinned: false,
+            },
+            self.decay,
+        );
+        self.pool.live_until = self.pool.live_until.max(now + f64::from(duration));
     }
 
     fn scroll_rows(&mut self, old: &Frame, new: &Frame, old_top: i64, top: i64) {
