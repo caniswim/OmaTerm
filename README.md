@@ -72,6 +72,10 @@ install -Dm644 packaging/omaterm.desktop ~/.local/share/applications/omaterm.des
 
 Open **OmaTerm** from the app launcher, run `omaterm` from a shell, or launch straight into an editor with `omaterm -e nvim`. To make **Super+Enter** open OmaTerm in Omarchy, put `omaterm.desktop` on the first line of `~/.config/xdg-terminals.list`. Check the selection with `xdg-terminal-exec --print-id`.
 
+### Drag and drop
+
+Drop files or folders from your file manager onto an OmaTerm window to insert their paths at the prompt. Drop several at once to paste them in order. OmaTerm quotes local paths on the main screen and leaves off the surrounding quotes in full-screen terminal apps. You can also drop selected text or a link. Programs that enable bracketed paste receive the whole drop as one paste.
+
 ## Use your foot profile
 
 If you already have the font, size, and padding you like in foot, point OmaTerm at the same configuration file. The screenshot shows Neovim with the terminal background at **85% opacity**. The wallpaper shows through the background while the text stays crisp.

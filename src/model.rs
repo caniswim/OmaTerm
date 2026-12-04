@@ -305,6 +305,9 @@ impl Terminal {
             modify_other_keys: protocol.modify_other_keys(),
         }
     }
+    pub fn alternate(&self) -> bool {
+        self.session.is_alternate_screen()
+    }
     pub fn bracketed_paste(&self) -> bool {
         self.session.bracketed_paste()
     }

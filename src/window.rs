@@ -20,6 +20,7 @@ struct RawEvent {
 unsafe extern "C" {
     fn mt_open(transparent: bool, app_id: *const c_char, title: *const c_char) -> *mut c_void;
     fn mt_set_blur(window: *mut c_void, enabled: bool) -> bool;
+    fn mt_drop_clipboard() -> bool;
     fn mt_close(window: *mut c_void);
     fn mt_native(window: *mut c_void, display: i32) -> *mut c_void;
     fn mt_event_next(event: *mut RawEvent, timeout: i32) -> i32;
@@ -44,6 +45,8 @@ pub enum Event {
     Resize,
     Paint,
     Text(Vec<u8>),
+    Drop(Vec<u8>, bool),
+    Clipboard(Vec<u8>),
     Key(u32, u32, u32, u32),
     Pointer(crate::model::Pointer, f32, f32, u32),
     Focus(bool),
@@ -134,6 +137,16 @@ impl Window {
                 Event::Pointer(action, raw.x, raw.y, raw.b as u32)
             }
             11 => Event::Theme,
+            12..=14 if raw.a > 0 && !raw.text.is_null() => {
+                let data =
+                    unsafe { std::slice::from_raw_parts(raw.text.cast::<u8>(), raw.a as usize) }
+                        .to_vec();
+                if raw.kind == 14 {
+                    Event::Clipboard(data)
+                } else {
+                    Event::Drop(data, raw.kind == 13)
+                }
+            }
             _ => Event::Other,
         })
     }
@@ -150,6 +163,9 @@ pub fn theme_wake() {
     unsafe { mt_theme_wake() }
 }
 pub fn clipboard() -> Vec<u8> {
+    if unsafe { mt_drop_clipboard() } {
+        return Vec::new();
+    }
     let ptr = unsafe { SDL_GetClipboardText() };
     if ptr.is_null() {
         return vec![];

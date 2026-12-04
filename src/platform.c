@@ -1,4 +1,5 @@
 #include "background-effect.h"
+#include "drop.h"
 #include "presentation.h"
 #include <SDL3/SDL.h>
 #include <stdint.h>
@@ -70,16 +71,26 @@ SDL_Window *mt_open(bool transparent, const char *app_id, const char *title) {
   SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland");
   SDL_SetHint(SDL_HINT_APP_ID, app_id);
   SDL_SetAppMetadata("OmaTerm", "0.1", "omaterm");
-  if (!SDL_Init(SDL_INIT_VIDEO))
+  if (!mt_drop_open() || !SDL_Init(SDL_INIT_VIDEO)) {
+    mt_drop_close();
     return NULL;
+  }
+  SDL_SetEventEnabled(SDL_EVENT_DROP_FILE, false);
+  SDL_SetEventEnabled(SDL_EVENT_DROP_TEXT, false);
   wake_event = SDL_RegisterEvents(2);
   SDL_Window *w =
       SDL_CreateWindow(title, 920, 550,
                        SDL_WINDOW_VULKAN | SDL_WINDOW_HIGH_PIXEL_DENSITY |
                            SDL_WINDOW_BORDERLESS | SDL_WINDOW_RESIZABLE |
                            (transparent ? SDL_WINDOW_TRANSPARENT : 0));
-  if (w)
+  if (w) {
+    mt_drop_target(w);
     SDL_StartTextInput(w);
+  }
+  if (!w) {
+    SDL_Quit();
+    mt_drop_close();
+  }
   return w;
 }
 bool mt_fullscreen(SDL_Window *window) {
@@ -224,6 +235,7 @@ void mt_close(SDL_Window *window) {
   presentation = NULL;
   SDL_DestroyWindow(window);
   SDL_Quit();
+  mt_drop_close();
 }
 
 // Pointers in an event are consumed in Rust before polling SDL again.
@@ -234,6 +246,11 @@ struct mt_event {
   const char *text;
 };
 int mt_event_next(struct mt_event *out, int timeout_ms) {
+  *out = (struct mt_event){0};
+  if (mt_drop_pending()) {
+    out->kind = mt_drop_read(&out->text, &out->a, timeout_ms);
+    return out->kind != 0;
+  }
   SDL_Event e;
   bool received =
       timeout_ms ? SDL_WaitEventTimeout(&e, timeout_ms) : SDL_PollEvent(&e);

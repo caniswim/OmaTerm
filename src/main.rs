@@ -1,3 +1,4 @@
+mod drop;
 mod foot;
 mod gpu;
 mod keys;
@@ -252,7 +253,7 @@ fn run() -> Result<(), String> {
                     Event::Key(key, mods, _, shifted) => {
                         keys::font_zoom(*key, *shifted, *mods).is_none()
                     }
-                    Event::Text(_) | Event::Pointer(..) => true,
+                    Event::Text(_) | Event::Drop(..) | Event::Pointer(..) => true,
                     _ => false,
                 };
                 if needs_geometry {
@@ -266,6 +267,15 @@ fn run() -> Result<(), String> {
                 Event::Resize => resize = true,
                 Event::Paint => dirty = true,
                 Event::Theme => reload_theme = true,
+                Event::Drop(data, uris) if !measure => {
+                    let paste = drop::paste(&data, uris, term.alternate(), term.bracketed_paste());
+                    if !term.send(&paste) {
+                        eprintln!("OmaTerm: PTY could not accept the drop");
+                    }
+                }
+                Event::Clipboard(data) if !measure => {
+                    term.send(&keys::paste(&data, term.bracketed_paste()));
+                }
                 Event::Text(data) if !measure => {
                     if suppress_commit.take().as_ref() != Some(&data) {
                         sent_key |= write_key(&mut term, &mut motion, &data, now);

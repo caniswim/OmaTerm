@@ -4,6 +4,7 @@ fn main() {
     let mut build = cc::Build::new();
     for package in [
         "sdl3",
+        "glib-2.0",
         "wayland-client",
         "pangocairo",
         "pangoft2",
@@ -54,8 +55,11 @@ fn main() {
     build
         .include(&out)
         .file("src/platform.c")
+        .file("src/drop.c")
         .file("src/gpu/text.c")
         .compile("mt_linux_native");
     println!("cargo:rerun-if-changed=src/platform.c");
+    println!("cargo:rerun-if-changed=src/drop.c");
+    println!("cargo:rerun-if-changed=src/drop.h");
     println!("cargo:rerun-if-changed=src/gpu/text.c");
 }
