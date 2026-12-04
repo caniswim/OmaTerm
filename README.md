@@ -2,7 +2,22 @@
 
 **Um terminal Wayland para Omarchy, com texto animado em Vulkan.** As letras sobem até a linha do prompt enquanto você digita. Ao apagar, o último caractere se desfaz em partículas. Quando você troca o tema do desktop, a janela aberta assume a nova paleta.
 
-[**▶ Assistir à demo · 55 s**](docs/media/omaterm-demo.mp4)　·　[Instalar](#instalar)　·　[Usar meu perfil do foot](#usar-meu-perfil-do-foot)
+[**▶ Assistir à demo · 55 s**](docs/media/omaterm-demo.mp4)　·　[Agentes de IA](#agentes-de-ia)　·　[Instalar](#instalar)　·　[Usar meu perfil do foot](#usar-meu-perfil-do-foot)
+
+## Agentes de IA
+
+No prompt do **Claude Code** e do **Codex CLI**, as letras sobem enquanto você escreve e se desfazem ao apertar Backspace. A gravação mostra os dois clientes em tela cheia. Acompanhe o final da frase quando `Revise este diff` vira `Revise este teste`.
+
+[![Claude Code e Codex CLI em tela cheia no OmaTerm. Nos dois prompts, quatro letras se desfazem quando “diff” é apagado, e “teste” aparece no lugar.](docs/media/agentes-fullscreen.webp)](docs/media/agentes-fullscreen.mp4)
+
+[Assistir à gravação em 60 fps](docs/media/agentes-fullscreen.mp4)
+
+| Cliente testado | Como abrir no OmaTerm | Modos verificados |
+| --- | --- | --- |
+| Claude Code 2.1.334 | `omaterm -e claude` | Clássico e tela cheia (`/tui fullscreen`) |
+| Codex CLI 0.173.0 | `omaterm -e codex` | Tela cheia e modo inline (`codex --no-alt-screen`) |
+
+Os efeitos acompanham a edição do seu prompt. As respostas do agente continuam aparecendo no ritmo do próprio cliente.
 
 ## Uma janela, quatro temas
 
@@ -25,7 +40,7 @@ Na gravação abaixo, o comando `omarchy theme set` muda o desktop inteiro. Repa
 
 ## Digitar, apagar, rolar
 
-Veja a correção de `motion.yaml` para `motion.toml` no prompt. **Rise** dá movimento à entrada das letras, **Shatter** acompanha o Backspace e **Ease** leva o cursor de uma posição à próxima. A rolagem também é animada. No prompt do Claude Code, as letras digitadas e apagadas recebem os mesmos efeitos. As atualizações de status e o texto das respostas seguem o ritmo de redesenho do aplicativo.
+Veja a correção de `motion.yaml` para `motion.toml` no prompt. **Rise** dá movimento à entrada das letras, **Shatter** acompanha o Backspace e **Ease** leva o cursor de uma posição à próxima. A rolagem também é animada.
 
 ![Captura do OmaTerm no tema Gruvbox. O comando bat é digitado, a extensão é corrigida com Backspace e o arquivo TOML aparece no terminal.](docs/media/motion.gif)
 

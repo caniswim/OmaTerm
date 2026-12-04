@@ -574,15 +574,14 @@ impl Terminal {
             .viewport_row(session.cursor_line())
             .map(|row| (usize::from(cursor_col).min(cols - 1), usize::from(row)));
         let cursor = position.filter(|_| session.cursor_visible());
-        // Inline TUIs keep the regular cursor and subscribe to focus and paste
-        // events. Fullscreen Claude instead parks a hidden cursor on reversed ink.
-        let inline_prompt =
-            !alternate && session.bracketed_paste() && session.focus_report(true).is_some();
+        // A TUI can use the VT caret in either screen buffer, or park a hidden
+        // caret on a reverse-video cell. Match physical edits in both cases.
+        let interactive_prompt = session.bracketed_paste() && session.focus_report(true).is_some();
         let prompt_cursor = position
             .filter(|&(col, row)| {
                 view_offset == 0
                     && if cursor.is_some() {
-                        inline_prompt
+                        interactive_prompt
                     } else {
                         session
                             .cell(col as u16, row as u16)
@@ -733,12 +732,21 @@ mod tests {
     }
 
     #[test]
-    fn inline_claude_credits_visible_cursor_edits_and_placeholder_restore() {
+    fn tui_visible_cursor_edits_survive_inline_and_fullscreen_redraws() {
+        for alternate in [false, true] {
+            check_visible_prompt_edits(alternate);
+        }
+    }
+
+    fn check_visible_prompt_edits(alternate: bool) {
         let mut term = run_shell("sleep 10", &[]);
         let palette = palette();
         let mut motion = crate::motion::Motion::default();
         let mut frame = Frame::default();
-        // Same main-screen redraw protocol as the interactive Claude client:
+        if alternate {
+            term.session.feed_bytes(b"\x1b[?1049h");
+        }
+        // Both the inline and alternate-screen clients use synchronized redraws:
         // hide the VT caret, paint the prompt and footer, then restore the caret.
         let mut redraw = |data: &[u8], now: u32, motion: &mut crate::motion::Motion| {
             term.session.feed_bytes(data);
@@ -748,7 +756,8 @@ mod tests {
                 next.prompt_cursor,
                 next.cursor.map(|(x, y)| y * next.cols + x)
             );
-            assert!(next.cursor.is_some() && !next.alternate);
+            assert!(next.cursor.is_some());
+            assert_eq!(next.alternate, alternate);
             motion.update(&frame, &next, now, 10., 24.);
             term.recycle_frame(&mut frame);
             frame = next;
