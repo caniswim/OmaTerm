@@ -2,17 +2,26 @@
 
 **Um terminal Wayland para Omarchy, com texto animado em Vulkan.** As letras sobem até a linha do prompt enquanto você digita. Ao apagar, o último caractere se desfaz em partículas. Quando você troca o tema do desktop, a janela aberta assume a nova paleta.
 
-[**Instalar**](#instalar)　·　[Ver em movimento](#digitar-apagar-rolar)　·　[Usar meu perfil do foot](#usar-meu-perfil-do-foot)
+[**▶ Assistir à demo · 55 s**](docs/media/omaterm-demo.mp4)　·　[Instalar](#instalar)　·　[Usar meu perfil do foot](#usar-meu-perfil-do-foot)
 
-## Quatro paletas do Omarchy
+## Uma janela, quatro temas
 
-Ao executar `omarchy theme set gruvbox`, o desktop muda de tema e o OmaTerm aplica as cores à sessão aberta. As quatro capturas abaixo mostram a mesma saída do Fastfetch no terminal, incluindo as duas fileiras de cores ANSI.
+Na gravação abaixo, o comando `omarchy theme set` muda o desktop inteiro. Repare na janela ao passar das nuvens de **Tokyo Night** para os tons claros de **Catppuccin Latte**. O fundo, o texto e as cores ANSI mudam juntos, com o shell na mesma sessão.
+
+[![Trechos da gravação do OmaTerm no Hyprland, com a janela flutuante e as mudanças de tema do desktop. Clique para abrir o vídeo completo.](docs/media/desktop-preview.webp)](docs/media/omaterm-demo.mp4)
+
+[**Abrir a gravação completa em 1080p · 60 fps**](docs/media/omaterm-demo.mp4) · [Baixar o MP4](https://raw.githubusercontent.com/caniswim/OmaTerm/main/docs/media/omaterm-demo.mp4)
+
+<details>
+<summary><strong>Galeria · ver cada tema da gravação</strong></summary>
 
 | Tokyo Night | Gruvbox |
 |:---:|:---:|
-| [![Azuis e violetas de Tokyo Night no OmaTerm](docs/media/tokyo-night.png)](docs/media/tokyo-night.png) | [![Tons terrosos de Gruvbox no OmaTerm](docs/media/gruvbox.png)](docs/media/gruvbox.png) |
+| [![OmaTerm sobre nuvens em tons de violeta e laranja no Tokyo Night](docs/media/desktop-tokyo-night.webp)](docs/media/desktop-tokyo-night.webp) | [![OmaTerm em Gruvbox sobre uma pintura de floresta](docs/media/desktop-gruvbox.webp)](docs/media/desktop-gruvbox.webp) |
 | **Catppuccin Latte** | **Everforest** |
-| [![Paleta clara Catppuccin Latte no OmaTerm](docs/media/catppuccin-latte.png)](docs/media/catppuccin-latte.png) | [![Verdes suaves de Everforest no OmaTerm](docs/media/everforest.png)](docs/media/everforest.png) |
+| [![Janela clara com o fundo pastel do Catppuccin Latte](docs/media/desktop-catppuccin-latte.webp)](docs/media/desktop-catppuccin-latte.webp) | [![Janela escura sobre as montanhas enevoadas do Everforest](docs/media/desktop-everforest.webp)](docs/media/desktop-everforest.webp) |
+
+</details>
 
 ## Digitar, apagar, rolar
 
