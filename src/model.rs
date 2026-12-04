@@ -24,8 +24,8 @@ pub struct Frame {
     pub(crate) parser_batch: u64,
     /// (column, row) in the visible grid.
     pub cursor: Option<(usize, usize)>,
-    /// An application may hide the VT cursor and draw a reverse-video caret there.
-    pub software_cursor: Option<usize>,
+    /// Input anchor of a TUI prompt that redraws its own text.
+    pub prompt_cursor: Option<usize>,
     pub bg: [u8; 3],
     pub accent: [u8; 3],
     pub dim: [u8; 3],
@@ -574,13 +574,20 @@ impl Terminal {
             .viewport_row(session.cursor_line())
             .map(|row| (usize::from(cursor_col).min(cols - 1), usize::from(row)));
         let cursor = position.filter(|_| session.cursor_visible());
-        let software_cursor = position
+        // Inline TUIs keep the regular cursor and subscribe to focus and paste
+        // events. Fullscreen Claude instead parks a hidden cursor on reversed ink.
+        let inline_prompt =
+            !alternate && session.bracketed_paste() && session.focus_report(true).is_some();
+        let prompt_cursor = position
             .filter(|&(col, row)| {
-                cursor.is_none()
-                    && session.view_offset() == 0
-                    && session
-                        .cell(col as u16, row as u16)
-                        .is_some_and(|cell| cell.ext & ext_flags::INVERSE != 0)
+                view_offset == 0
+                    && if cursor.is_some() {
+                        inline_prompt
+                    } else {
+                        session
+                            .cell(col as u16, row as u16)
+                            .is_some_and(|cell| cell.ext & ext_flags::INVERSE != 0)
+                    }
             })
             .map(|(col, row)| row * cols + col);
         session.take_deletions_into(&mut next.deletions);
@@ -591,7 +598,7 @@ impl Terminal {
             row_versions: next.row_versions,
             parser_batch: batch,
             cursor,
-            software_cursor,
+            prompt_cursor,
             bg,
             accent: palette.accent,
             dim: unpacked(session.term().theme().dim),
@@ -723,6 +730,47 @@ mod tests {
             &mut motion,
         );
         assert!(motion.particles().iter().any(|p| crate::motion::Motion::particle_glyph(p).is_some_and(|(ch,_)| ch == '雪')));
+    }
+
+    #[test]
+    fn inline_claude_credits_visible_cursor_edits_and_placeholder_restore() {
+        let mut term = run_shell("sleep 10", &[]);
+        let palette = palette();
+        let mut motion = crate::motion::Motion::default();
+        let mut frame = Frame::default();
+        // Same main-screen redraw protocol as the interactive Claude client:
+        // hide the VT caret, paint the prompt and footer, then restore the caret.
+        let mut redraw = |data: &[u8], now: u32, motion: &mut crate::motion::Motion| {
+            term.session.feed_bytes(data);
+            term.poll_at(now);
+            let next = term.next_frame(&palette, &mut frame);
+            assert_eq!(
+                next.prompt_cursor,
+                next.cursor.map(|(x, y)| y * next.cols + x)
+            );
+            assert!(next.cursor.is_some() && !next.alternate);
+            motion.update(&frame, &next, now, 10., 24.);
+            term.recycle_frame(&mut frame);
+            frame = next;
+        };
+        redraw(
+            b"\x1b[?1004h\x1b[?2004h\x1b[2;3H\x1b[2mTry something\x1b[22m\x1b[2;3H",
+            100,
+            &mut motion,
+        );
+        motion.note_input(b"Z", 109);
+        redraw(
+            b"\x1b[?2026h\x1b[?25lZ\x1b[K\x1b[4;6Hstatus\x1b[2;4H\x1b[?25h\x1b[?2026l",
+            110,
+            &mut motion,
+        );
+        assert_eq!(motion.glyph(42 + 2, 110).alpha, 0.);
+        assert_eq!(motion.glyph(42 * 3 + 5, 110).alpha, 1.);
+        motion.note_input(b"\x7f", 319);
+        redraw(b"\x1b[?2026h\x1b[?25l\x1b[2;3H\x1b[2mTry something\x1b[22m\x1b[2;3H\x1b[?25h\x1b[?2026l", 320, &mut motion);
+        let ghost = &motion.particles()[0];
+        assert_eq!(crate::motion::Motion::particle_glyph(ghost).unwrap().0, 'Z');
+        assert_eq!(ghost.origin, [20., 24.]);
     }
 
     fn await_frame(

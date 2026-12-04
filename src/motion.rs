@@ -356,7 +356,7 @@ impl Motion {
             self.last_advance = Some(now_ms);
         }
         self.cell = [cell_w, cell_h];
-        if new.software_cursor.is_none()
+        if new.prompt_cursor.is_none()
             && (!new.shell_input
                 || new.view_offset != 0
                 || new.cursor != old.cursor
@@ -381,7 +381,7 @@ impl Motion {
         self.feed_top = top;
         self.rows = new.rows;
         self.view_offset = new.view_offset;
-        self.prompt.enabled = new.software_cursor.is_some();
+        self.prompt.enabled = new.prompt_cursor.is_some();
         if old.cols != new.cols || old.rows != new.rows || old.alternate != new.alternate {
             self.settle = if old.cols != new.cols && !new.alternate && self.speed > 0.0 {
                 new.reflow
@@ -405,7 +405,7 @@ impl Motion {
         if (top != old_top || old.view_offset != new.view_offset) && !new.alternate {
             self.scroll_rows(old, new, old_top, top);
         }
-        if let (Some(before), Some(after)) = (old.software_cursor, new.software_cursor) {
+        if let (Some(before), Some(after)) = (old.prompt_cursor, new.prompt_cursor) {
             self.births.retain(|b| {
                 now_ms.wrapping_sub(b.at) < 600
                     && old.cells[b.index].text == new.cells[b.index].text

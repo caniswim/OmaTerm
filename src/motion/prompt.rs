@@ -1,4 +1,5 @@
-//! Some TUIs park a hidden VT cursor on their own reverse-video caret. They
+//! Inline TUIs restore the VT caret after each redraw. Other TUIs use a hidden
+//! cursor with a reverse-video caret. Both
 //! repaint rather than echoing bytes. Match physical edits to the final grid,
 //! where unrelated status updates and intermediate clears are already resolved.
 use crate::model::Frame;
@@ -187,7 +188,11 @@ impl PromptEdits {
                     self.pending.pop_front();
                     if let Some(ch) = cell.text.chars().next().filter(|ch| !ch.is_whitespace()) {
                         // The glyph under the software caret has reversed colours.
-                        let [r, g, b] = if pos == before { cell.bg } else { cell.fg };
+                        let [r, g, b] = if pos == before && old.cursor.is_none() {
+                            cell.bg
+                        } else {
+                            cell.fg
+                        };
                         result.deleted.push(Deletion {
                             col: (pos % old.cols) as u16,
                             row: row as u16,
