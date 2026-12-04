@@ -1,0 +1,18 @@
+// Compatibility declarations for the unmodified upstream keypress header.
+// The CPU reference is independent of the Rust implementation, and is not a Metal GPU capture.
+#pragma once
+#include <algorithm>
+#include <cmath>
+#define constant constexpr
+#define M_PI_F 3.14159265358979323846f
+namespace metal {
+using uint = unsigned int;
+struct float2 { float x,y; float2() = default; constexpr float2(float v):x(v),y(v){} constexpr float2(float a,float b):x(a),y(b){} };
+struct float3 { float x,y,z; constexpr float3(float a,float b,float c):x(a),y(b),z(c){} };
+struct float4 { float x,y,z,w; constexpr float4(float a,float b,float c,float d):x(a),y(b),z(c),w(d){} };
+inline float saturate(float x) { return std::clamp(x,0.f,1.f); }
+inline float mix(float a,float b,float t) {return a+(b-a)*t;}
+inline float smoothstep(float a,float b,float x) {float t=saturate((x-a)/(b-a));return t*t*(3.f-2.f*t);}
+using std::abs;
+using std::sin;
+}

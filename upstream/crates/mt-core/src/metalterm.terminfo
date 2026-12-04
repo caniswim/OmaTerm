@@ -1,0 +1,136 @@
+#	metalterm — xterm-256color plus the extended capabilities the design names.
+#
+#	Compiled with `tic -x` into the user's own ~/.terminfo at session start. TERM is only
+#	set to `xterm-metalterm` once that has succeeded: claiming a TERM the child cannot
+#	look up is worse than claiming none, because every curses program then falls back to
+#	dumb.
+#
+#	**The `xterm-` prefix is deliberate.** A large amount of software still decides what a
+#	terminal can do by matching `$TERM` against `xterm*` rather than by reading the
+#	database, which is why kitty ships `xterm-kitty` and Ghostty ships `xterm-ghostty`
+#	(`/Applications/Ghostty.app/Contents/Resources/terminfo/78/xterm-ghostty` on this
+#	machine). `metalterm` stays on as an alias, so a `TERM` inherited from an older build —
+#	or an entry a user has already installed on a remote host — still resolves. The third
+#	field is a description with a space in it, which is what stops older `tic` from reading
+#	it as a third alias.
+xterm-metalterm|metalterm|MetalTerm terminal emulator,
+	use=xterm-256color,
+#	Do not inherit output capabilities the model cannot honour. Silent no-ops are not
+#	harmless here: applications choose redraw/input paths from this contract. Printer
+#	controls and memory locking have no Metalterm subsystem; meta mode cannot change the
+#	AppKit key encoder's UTF-8/ESC-prefix policy; and palette mutation is intentionally
+#	limited to the ANSI 0-15 slots rather than all
+#	256 colours promised by `ccc` + `initc`.
+	flash@,
+	ccc@,
+	initc@,
+	rep@,
+	mc5i@,
+	mc0@,
+	mc4@,
+	mc5@,
+	meml@,
+	memu@,
+	smm@,
+	rmm@,
+# Linux ncurses xterm entries inherit version queries with incompatible response patterns.
+	RV@, XR@, rv@, xr@,
+#	Backspace sends DEL, not BS — an override rather than a cancellation, because the key
+#	does have a capability and `xterm-256color`'s inherited `kbs=^H` is simply the wrong one
+#	for it. `keys.rs`'s `backspace_key` is right for this platform (macOS `stty erase` is
+#	`^?`); it is the contract that was silent. An ncurses program that reads `kbs` to decide
+#	what Backspace sends was being told `^H` and receiving `\177` — defect M6-a.
+	kbs=\177,
+#	Truecolor. `RGB` is the ncurses form, `Tc` the one tmux reads.
+	Tc,
+	RGB#8,
+#	SGR 4:x underline styles. Without this declared, nvim and friends never emit the
+#	sequences the styles exist to draw.
+	Smulx=\E[4:%p1%dm,
+#	Styled-underline flag some of the ecosystem checks instead of Smulx.
+	Su,
+#	SGR 58/59 underline colour, 24-bit and indexed. **Declared because it is implemented
+#	end to end since R7-02c** — apply_sgr parses both through the same walk 38/48 use,
+#	Screen stores it in a lazy side array, and the rule shader samples it; the entry stayed
+#	silent while the parser dropped the colour, which was the honest state then and is a
+#	lie now. R4e's warning is the mirror image of this one and applies with equal force: a
+#	capability advertised and not implemented sends every program down a path we drop.
+	Setulc=\E[58\:2\:\:%p1%{65536}%/%d\:%p1%{256}%/%{255}%&%d\:%p1%{255}%&%d%;m,
+	Setulc1=\E[58\:5\:%p1%dm,
+#	No capability for the *reset*, deliberately: every consumer of `Setulc` emits `\E[59m`
+#	literally — tmux and vim both do — and no name for it exists in any entry on this
+#	machine (checked with `infocmp -x` against xterm-direct, tmux-256color and alacritty).
+#	Inventing one would add a field nothing reads and a name something else may later want.
+#	DEC synchronized output. Neovim reads this extended capability before every
+#	redraw; parser support for ?2026 alone is inert when the entry never advertises it.
+	Sync=\E[?2026%?%p1%{1}%-%tl%eh,
+#	SGR 53/55 overline.
+	Smol=\E[53m,
+	Rmol=\E[55m,
+#	`Ms` is inherited rather than added, and it is deliberately left standing though only
+#	half of OSC 52 is honoured: a *set* reaches the clipboard, a *read* is refused so that
+#	any program able to write to the tty cannot exfiltrate it. `Ms` promises the write and
+#	says nothing about the read, which is why Ghostty declares the same string with the
+#	same refusal — the silence here was the only thing worth fixing.
+#	SGR 9/29 strikeout, which `apply_sgr` has carried from the start and `xterm-256color`
+#	has no name for. The rule was always both ways round: an implemented capability nobody
+#	declares is never emitted, which is the same dead end as an undeclared one.
+	smxx=\E[9m,
+	rmxx=\E[29m,
+#	REP stays implemented in the parser for programs that emit `CSI Ps b` themselves, but
+#	it is deliberately not advertised through terminfo. `rep` has to carry the character
+#	through `%c`; ncurses documents terminfo strings as encoding-less 8-bit data, so a
+#	client that uses it for a Unicode run truncates the scalar instead of sending its UTF-8.
+#	The following `CSI b` then repeats the replacement or preceding glyph across the row.
+#	Cancellation, rather than mere omission, also keeps a newer `xterm-256color` base from
+#	reintroducing the unsafe capability through `use=`.
+#	The window title, which `OSC 0`/`1`/`2` sets. tmux and screen write a title through to
+#	the terminal underneath them with `tsl`/`fsl`, and without `hs` they take it that there
+#	is nowhere to write one at all.
+	hs,
+	tsl=\E]2;,
+	fsl=^G,
+	dsl=\E]2;\007,
+#	Cursor colour. OSC 12/112 is stored in the terminal model and the grid renderer
+#	honours the override; the input dock keeps its own terminal-owned caret colour.
+	Cs=\E]12;%p1%s\a,
+	Cr=\E]112\a,
+#	OSC 8 hyperlinks and OSC 7 working-directory forwarding. The parser/rendering
+#	paths already implement both; naming them here lets tmux pass pane metadata through
+#	instead of dropping it at capability negotiation.
+	Hls=\E]8;%?%p1%l%tid=%p1%s%;;%p2%s\E\\,
+	Swd=\E]7;,
+#	SGR mouse: how ncurses is told to ask for DECSET 1006, and how to read what comes back.
+#	Without the pair it falls back to the X10 encoding `kmous` names, where a coordinate is
+#	one byte at an offset of 32 and nothing past column 223 can be reported — the exact
+#	limit `mouse.rs` documents 1006 as existing to remove.
+	XM=\E[?1006;1000%?%p1%{1}%=%th%el%;,
+	xm=\E[<%i%p3%d;%p1%d;%p2%d;%?%p4%tM%em%;,
+#	Bracketed paste, and the brackets themselves so a reader can tell typed input from
+#	pasted.
+	BE=\E[?2004h,
+	BD=\E[?2004l,
+	PS=\E[200~,
+	PE=\E[201~,
+#	Focus reporting and the two events it delivers.
+	fe=\E[?1004h,
+	fd=\E[?1004l,
+	kxIN=\E[I,
+	kxOUT=\E[O,
+#	`OSC 104`, restore the palette. `ccc`/`initc` stay cancelled because a *set* reaches
+#	only 0-15, but the reset is whole: it is the one sequence a program sends to put back
+#	colours it changed, and refusing to name it leaves those colours changed.
+	oc=\E]104\007,
+#	The kitty keyboard protocol, which `CSI ? u`, `CSI > u`, `CSI < u` and `CSI = u`
+#	implement including the per-screen flag stack.
+	fullkbd,
+#	The answer to `u9` is ours and not xterm's: primary DA replies `\E[?62;22c`, a VT220
+#	that does ANSI colour, where the inherited `u8=\E[?1;2c` claims a VT100 with AVO — a
+#	program matching the reply against that literal never matches. A pattern rather than a
+#	literal, the form Ghostty uses, so it keeps matching if the level list ever grows.
+	u8=\E[?%[;0123456789]c,
+#	**`RV`/`XR` are deliberately absent**, though `CSI > c` and `CSI > q` are both
+#	answered. Each is only half of a pair: ncurses matches the reply against `rv`/`xr`, and
+#	those are regular expressions whose exact spelling this entry cannot verify against our
+#	reply. Declaring the query without a pattern that matches leaves a prober waiting out a
+#	timeout for an answer it was given and could not read.

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=OmaTerm
+GenericName=Terminal
+Comment=Terminal Wayland com animações de texto e as cores do Omarchy
+Exec=omaterm
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=shell;vulkan;omarchy;
+X-TerminalArgExec=-e
+X-TerminalArgDir=--dir=
+X-TerminalArgAppId=--app-id=
+X-TerminalArgTitle=--title=

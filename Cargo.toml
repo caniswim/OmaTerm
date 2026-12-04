@@ -1,0 +1,28 @@
+[package]
+name = "omaterm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace]
+members = ["upstream/crates/mt-core"]
+exclude = ["upstream/vendor/vte"]
+resolver = "3"
+
+[workspace.package]
+version = "0.2.1"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+
+[dependencies]
+mt-core = { path = "upstream/crates/mt-core" }
+wgpu = { version = "=29.0.4", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+pollster = "0.4"
+bytemuck = { version = "1", features = ["derive"] }
+raw-window-handle = "0.6"
+libc = "0.2"
+
+[build-dependencies]
+cc = "1"
+pkg-config = "0.3"
